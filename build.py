@@ -27,6 +27,9 @@ ROWS = ("#99f6e4", TEAL, "#0f766e")
 # The symbol: three machines, in a box of 40 x 38.
 SYMBOL_WIDTH, SYMBOL_HEIGHT = 40, 38
 
+# The side of a square of the grid.
+GRID = 48
+
 
 def rounded(x, y, w, h, r):
     return (
@@ -190,27 +193,24 @@ def favicon_ico():
     subprocess.run(["magick", *images, directory / "favicon.ico"], check=True)
 
 
-def grid(width, height, step):
-    lines = "".join(f"M{x} 0v{height}" for x in range(step, width, step))
-    lines += "".join(f"M0 {y}h{width}" for y in range(step, height, step))
-    return f'<path stroke="{LIGHT}" stroke-opacity=".06" stroke-width="2" d="{lines}"/>'
+def grid(width, height, color=LIGHT):
+    """Return the grid, which goes on when images of whole squares are repeated."""
+    lines = "".join(f"M{x} 0h1v{height}h-1z" for x in range(0, width, GRID))
+    lines += "".join(f"M0 {y}h{width}v1H0z" for y in range(0, height, GRID))
+    return f'<path fill="{color}" fill-opacity=".05" d="{lines}"/>'
 
 
 def backgrounds():
     directory = OUT / "misc" / "backgrounds"
+    images = {
+        "background-widescreen": (1920, 1080, LIGHT, NAVY),
+        "background-portrait": (1080, 1920, LIGHT, NAVY),
+    }
     jobs = []
-    for name, width, height in (
-        ("background-widescreen", 1920, 1080),
-        ("background-portrait", 1080, 1920),
-    ):
-        content = svg(width, height, grid(width, height, 60), NAVY)
-        jobs.append(
-            (
-                write(directory / f"{name}.svg", content),
-                directory / f"{name}.png",
-                width,
-            )
-        )
+    for name, (width, height, color, background) in images.items():
+        content = svg(width, height, grid(width, height, color), background)
+        source = write(directory / f"{name}.svg", content)
+        jobs.append((source, directory / f"{name}.png", width))
     return jobs
 
 
@@ -220,7 +220,7 @@ def social():
     logo, _, _ = full(LIGHT)
     tagline, _ = text("tagline", 32, GRAY)
     body = (
-        grid(1200, 630, 60)
+        grid(1200, 630)
         + f'<g transform="translate(110 170) scale(4.4)">{logo}</g>'
         + f'<g transform="translate(110 470)">{tagline}</g>'
     )
