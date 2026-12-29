@@ -4,13 +4,14 @@
 
 """Write every file of the brand from the shapes and the colors below.
 
-Requires rsvg-convert.
+Requires rsvg-convert and ImageMagick.
 """
 
 import os
 import re
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -164,9 +165,34 @@ def logos():
     )
 
 
+def favicons(temporary):
+    directory = OUT / "favicon"
+    size = (SYMBOL_WIDTH, SYMBOL_HEIGHT)
+    icon = write(
+        directory / "favicon.svg", svg(48, 48, centered(48, 48, symbol(), *size, 1))
+    )
+    # The systems of Apple put a transparent icon on black.
+    apple = write(
+        temporary / "apple.svg",
+        svg(180, 180, centered(180, 180, symbol(), *size, 2.9), NAVY),
+    )
+    return [
+        *((icon, directory / f"favicon-{n}x{n}.png", n) for n in (16, 32, 48)),
+        *((icon, directory / f"android-chrome-{n}x{n}.png", n) for n in (192, 512)),
+        (apple, directory / "apple-touch-icon.png", 180),
+    ]
+
+
+def favicon_ico():
+    directory = OUT / "favicon"
+    images = [directory / f"favicon-{n}x{n}.png" for n in (16, 32, 48)]
+    subprocess.run(["magick", *images, directory / "favicon.ico"], check=True)
+
+
 def main():
-    jobs = symbols() + logos()
-    run(jobs)
+    with tempfile.TemporaryDirectory() as temporary:
+        run(symbols() + logos() + favicons(Path(temporary)))
+    favicon_ico()
 
 
 def run(jobs):
