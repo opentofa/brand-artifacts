@@ -205,6 +205,8 @@ def backgrounds():
     images = {
         "background-widescreen": (1920, 1080, LIGHT, NAVY),
         "background-portrait": (1080, 1920, LIGHT, NAVY),
+        "tile-on-dark": (GRID, GRID, LIGHT, None),
+        "tile-on-light": (GRID, GRID, NAVY, None),
     }
     jobs = []
     for name, (width, height, color, background) in images.items():

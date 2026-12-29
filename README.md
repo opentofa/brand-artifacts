@@ -12,7 +12,7 @@ The logos, the icons and the backgrounds of OpenTofa.
 | `full/` | the symbol with the name |
 | `symbol-only/` | the symbol |
 | `favicon/` | the icons of a website |
-| `misc/backgrounds/` | the grid, in landscape and in portrait |
+| `misc/backgrounds/` | the grid, in landscape, in portrait, and as a tile to repeat |
 | `misc/social/` | the image that a shared link shows |
 
 `full/` and `symbol-only/` have a `transparent/` and a `with-bg/` directory, each
