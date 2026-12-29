@@ -20,6 +20,7 @@ OUT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT
 
 NAVY = "#0c192b"
 LIGHT = "#f9f9f9"
+GRAY = "#9da6b5"
 TEAL = "#2dd4bf"
 ROWS = ("#99f6e4", TEAL, "#0f766e")
 
@@ -189,9 +190,47 @@ def favicon_ico():
     subprocess.run(["magick", *images, directory / "favicon.ico"], check=True)
 
 
+def grid(width, height, step):
+    lines = "".join(f"M{x} 0v{height}" for x in range(step, width, step))
+    lines += "".join(f"M0 {y}h{width}" for y in range(step, height, step))
+    return f'<path stroke="{LIGHT}" stroke-opacity=".06" stroke-width="2" d="{lines}"/>'
+
+
+def backgrounds():
+    directory = OUT / "misc" / "backgrounds"
+    jobs = []
+    for name, width, height in (
+        ("background-widescreen", 1920, 1080),
+        ("background-portrait", 1080, 1920),
+    ):
+        content = svg(width, height, grid(width, height, 60), NAVY)
+        jobs.append(
+            (
+                write(directory / f"{name}.svg", content),
+                directory / f"{name}.png",
+                width,
+            )
+        )
+    return jobs
+
+
+def social():
+    """Write the image that a shared link shows."""
+    directory = OUT / "misc" / "social"
+    logo, _, _ = full(LIGHT)
+    tagline, _ = text("tagline", 32, GRAY)
+    body = (
+        grid(1200, 630, 60)
+        + f'<g transform="translate(110 170) scale(4.4)">{logo}</g>'
+        + f'<g transform="translate(110 470)">{tagline}</g>'
+    )
+    source = write(directory / "og.svg", svg(1200, 630, body, NAVY))
+    return [(source, directory / "og.png", 1200)]
+
+
 def main():
     with tempfile.TemporaryDirectory() as temporary:
-        run(symbols() + logos() + favicons(Path(temporary)))
+        run(symbols() + logos() + favicons(Path(temporary)) + backgrounds() + social())
     favicon_ico()
 
 
