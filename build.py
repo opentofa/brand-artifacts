@@ -8,6 +8,7 @@ Requires rsvg-convert.
 """
 
 import os
+import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -49,6 +50,31 @@ def symbol(mono=None):
                 f'<path fill="{color}" d="{row}"/><path fill="{NAVY}" d="{details}"/>'
             )
     return "".join(parts)
+
+
+def text(name, size, color):
+    """Return an outlined text whose capitals have this height, and its width.
+
+    Its origin is the left of the text, on the baseline.
+    """
+    source = (ROOT / "src" / f"{name}.svg").read_text()
+    left, _, width, _ = map(int, re.search(r'viewBox="([^"]+)"', source)[1].split())
+    path = re.search(r' d="([^"]+)"', source)[1]
+    scale = size / 700
+    return (
+        f'<path fill="{color}" transform="scale({scale:.5f}) translate({-left})" d="{path}"/>',
+        width * scale,
+    )
+
+
+def full(color, mono=False):
+    """Return the symbol followed by the name, and the size of both."""
+    name, width = text("wordmark", 23, color)
+    body = (
+        symbol(color if mono else None)
+        + f'<g transform="translate(51 30.5)">{name}</g>'
+    )
+    return body, round(51 + width, 2), 39
 
 
 def svg(width, height, body, background=None):
@@ -117,8 +143,29 @@ def symbols():
     )
 
 
+def logos():
+    themes = {
+        "on-dark": (full(LIGHT), NAVY),
+        "on-dark-mono": (full(LIGHT, mono=True), NAVY),
+        "on-light": (full(NAVY), LIGHT),
+        "on-light-mono": (full(NAVY, mono=True), LIGHT),
+    }
+    return variants(
+        "full/transparent",
+        {name: svg(w, h, body) for name, ((body, w, h), _) in themes.items()},
+        1000,
+    ) + variants(
+        "full/with-bg",
+        {
+            name: svg(260, 94, centered(260, 94, body, w, h, 1), background)
+            for name, ((body, w, h), background) in themes.items()
+        },
+        1300,
+    )
+
+
 def main():
-    jobs = symbols()
+    jobs = symbols() + logos()
     run(jobs)
 
 
